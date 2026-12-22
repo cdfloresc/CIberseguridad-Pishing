@@ -1,0 +1,547 @@
+\documentclass[12pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{mathptmx}
+\usepackage[margin=2.54cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=apa]{biblatex}
+\DeclareLanguageMapping{spanish}{spanish-apa}
+\addbibresource{referencias.bib}
+
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    filecolor=black,
+    urlcolor=black,
+    pdftitle={Comparación del desempeño de algoritmos de aprendizaje automático para la detección de URLs de phishing a partir de conjuntos de datos públicos},
+    pdfauthor={Cristian Darwin Flores Cueva}
+}
+
+% Títulos estrictamente en color negro (norma APA y requerimiento del formato)
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{black}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{black}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\itshape\color{black}}{\thesubsubsection.}{0.5em}{}
+
+\captionsetup{labelfont=bf, textfont=normalfont, labelsep=period}
+
+% Numeración APA en esquina superior derecha
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\begin{document}
+
+% ==============================================================================
+% 1. CARÁTULA (Reutilizada de Caratula.docx)
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \thispagestyle{empty}
+    {\Large \textbf{UNIVERSIDAD NACIONAL DEL ALTIPLANO}}\\[0.35cm]
+    {\large \textbf{FACULTAD DE INGENIERÍA MECÁNICA ELÉCTRICA,}}\\
+    {\large \textbf{ELECTRÓNICA Y SISTEMAS}}\\[0.35cm]
+    {\normalsize \textbf{ESCUELA PROFESIONAL DE INGENIERÍA DE SISTEMAS}}\\[1.0cm]
+
+    \includegraphics[width=0.28\textwidth]{img/escudo_unap.png}\\[1.0cm]
+
+    {\large \textbf{TRABAJO DE INVESTIGACIÓN -- TÓPICOS EN CIBERSEGURIDAD II}}\\[0.4cm]
+    {\Large \textbf{COMPARACIÓN DEL DESEMPEÑO DE ALGORITMOS DE APRENDIZAJE AUTOMÁTICO PARA LA DETECCIÓN DE URLs DE PHISHING A PARTIR DE CONJUNTOS DE DATOS PÚBLICOS}}\\[1.4cm]
+
+    {\normalsize \textbf{PRESENTADO POR:}}\\[0.2cm]
+    {\large \textbf{CRISTIAN DARWIN FLORES CUEVA}}\\[0.2cm]
+    {\normalsize Código de matrícula: 215115}\\[1.0cm]
+
+    {\normalsize \textbf{DOCENTE:}}\\[0.2cm]
+    {\large \textbf{Ing. TICONA YANQUI FIDEL ERNESTO}}\\[1.6cm]
+
+    \vfill
+    {\normalsize \textbf{PUNO - PERÚ}}\\[0.2cm]
+    {\normalsize \textbf{2026}}
+\end{titlepage}
+
+% ==============================================================================
+% 2. ÍNDICE
+% ==============================================================================
+\newpage
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\listoftables
+\listoffigures
+\newpage
+\pagenumbering{arabic}
+
+% ==============================================================================
+% RESUMEN Y ABSTRACT (Estándar Q1)
+% ==============================================================================
+\begin{abstract}
+\noindent La detección automática de URLs de \textit{phishing} mediante aprendizaje automático suele reportar exactitudes superiores al 98\,\% en laboratorio que no se sostienen en producción debido a la fuga de información por partición aleatoria, el desbalance de clases y el cambio de distribución temporal (\textit{dataset shift}). Este estudio compara sistemáticamente seis algoritmos supervisados ---dos interpretables (Regresión Logística y Árbol de Decisión), tres de ensamble (Random Forest, XGBoost y LightGBM) y una línea base neuronal (Perceptrón Multicapa, MLP)--- utilizando exclusivamente 20 características léxicas y sintácticas de la URL sobre un corpus curado de 2\,120 URLs únicas (1\,397 dominios) recolectadas de cuatro fuentes públicas (OpenPhish, Tranco Top 1M, PhishTank y Majestic Million) en dos periodos temporales. Se evaluaron cuatro esquemas de partición (aleatoria, agrupada por dominio mediante \texttt{GroupShuffleSplit}, temporal y \textit{cross-dataset}), un escenario desbalanceado realista 10:1, latencia de inferencia en milisegundos por URL, intervalos de confianza \textit{bootstrap} al 95\,\%, prueba de McNemar y explicabilidad mediante SHAP. Los resultados demuestran que, bajo partición por dominio sin fuga, Regresión Logística, Random Forest, XGBoost y LightGBM alcanzan $F_1 = 0,9965$ ($\text{FPR} = 0,0033$, latencia $< 0,18\text{ ms/URL}$). En contraste, la evaluación temporal evidencia la fragilidad de la red neuronal MLP, cuyo $F_1$ cae a $0,7582$ ($\text{FPR} = 0,0690$), mientras que los ensambles mantienen $F_1 \ge 0,9640$ y conservan $F_1 = 0,9836$ en el escenario desbalanceado 10:1. Finalmente, SHAP confirma que \texttt{n\_subdomains}, \texttt{url\_len}, \texttt{n\_dots}, \texttt{path\_len} e \texttt{is\_https} gobiernan las decisiones del modelo de forma auditable.\\[0.3cm]
+\textbf{Palabras clave:} \textit{Phishing}, aprendizaje automático, fuga de información, cambio de dominio, explicabilidad, SHAP.
+\end{abstract}
+\newpage
+
+% ==============================================================================
+% 3. MARCO TEÓRICO
+% ==============================================================================
+\section{Marco teórico}
+
+El presente marco teórico desarrolla la base conceptual necesaria para comprender la detección automática de sitios web fraudulentos mediante minería de datos explicable, el control riguroso de la fuga de información y la evaluación de la capacidad de generalización fuera de distribución. Cada subcapítulo presenta su definición fundamentada en la literatura científica especializada, su funcionamiento técnico, su relevancia metodológica y su articulación directa con el estudio.
+
+\subsection{Phishing}
+
+El \textit{phishing} constituye un ataque de ingeniería social en el que un adversario suplanta la identidad visual o lingüística de una entidad legítima y confiable ---como instituciones financieras, plataformas de comercio electrónico o servicios corporativos--- con el propósito de engañar al usuario y sustraer credenciales de acceso, datos personales o información financiera \parencite{dou2017, basit2021}. Desde una perspectiva táctica, \textcite{basit2021} distinguen dos etapas críticas en el ciclo del ataque: la fase de \textit{inception}, centrada en la creación y distribución del señuelo (como la suplantación o falsificación de URLs), y la fase de \textit{harvesting}, orientada a la captura efectiva de las credenciales en el sitio alojado.
+
+En la práctica, el \textit{phishing} se manifiesta a través de múltiples vectores: el \textit{phishing} masivo por correo electrónico, el \textit{spear phishing} dirigido a víctimas específicas, el \textit{smishing} mediante mensajes de texto y la clonación de sitios web \parencite{alhogail2021, safi2023}. Cuando el vector de ataque se materializa en un enlace web, la propia cadena de la URL suele exhibir señales estructurales y léxicas anómalas que delatan la intención maliciosa: dominios visualmente parecidos a marcas reconocidas (\textit{typosquatting}), proliferación excesiva de subdominios, empleo directo de direcciones IP en lugar de nombres de dominio, uso de caracteres especiales como ``\texttt{@}'' o guiones múltiples, y adopción de certificados HTTPS en dominios efímeros para proyectar una falsa apariencia de legitimidad \parencite{sahingoz2019, aljofey2022}.
+
+La importancia de abordar el \textit{phishing} desde el análisis léxico de la URL radica en que permite interceptar la amenaza durante la fase de \textit{inception}, antes de que el navegador establezca conexión con el servidor malicioso o descargue el código HTML de la página \parencite{aljofey2022, basit2021}. A diferencia de las listas negras tradicionales, que resultan ineficaces frente a dominios recién registrados (\textit{zero-day}), el análisis automatizado sobre la estructura de la URL posibilita una respuesta preventiva en tiempo real \parencite{sahingoz2019, safi2023}. En este trabajo, este concepto se usa para definir el problema de clasificación binaria de URLs (legítima frente a \textit{phishing}) a partir de señales léxicas y sintácticas observables al instante de la consulta.
+
+\subsection{Minería de datos y CRISP-DM}
+
+La minería de datos en ciberseguridad ---formalizada por \textcite{sarker2020} como \textit{Cybersecurity Data Science} (CSDS)--- consiste en el proceso sistemático de extraer patrones accionables e inteligencia predictiva a partir de grandes volúmenes de registros de seguridad mediante técnicas estadísticas y de aprendizaje automático. Su propósito es transformar datos brutos y heterogéneos (como registros de red, correos electrónicos o cadenas de URLs) en reglas de decisión automatizadas capaces de respaldar servicios de seguridad inteligentes \parencite{sarker2020}.
+
+Para estructurar este proceso de manera reproducible y auditable, el estándar metodológico CRISP-DM (\textit{Cross-Industry Standard Process for Data Mining}) organiza el flujo de trabajo en seis fases iterativas: comprensión del negocio (definición del problema y los costos de error), comprensión de los datos (exploración de fuentes y calidad), preparación de los datos (limpieza, normalización, deduplicación y extracción de atributos), modelado (entrenamiento y ajuste de algoritmos), evaluación (validación cuantitativa de hipótesis) y despliegue \parencite{sarker2020, dou2017}. De manera complementaria, \textcite{sarker2020} proponen una arquitectura multicapa para CSDS que articula la recolección de datos de seguridad, el preprocesamiento, la ingeniería de características y el entrenamiento supervisado.
+
+Adoptar un ciclo de vida estructurado es determinante en ciberseguridad porque las decisiones tomadas en las fases tempranas ---como el criterio de limpieza o el modo de particionar los datos--- condicionan la validez de todo el experimento posterior \parencite{dou2017, sarker2020}. En este trabajo, este concepto se usa para estructurar el proyecto de investigación en una ruta práctica de ocho fases alineada con CRISP-DM y con el marco multicapa de \textcite{sarker2020}, garantizando trazabilidad desde la ingesta de URLs públicas hasta la explicabilidad y reproducibilidad del modelo.
+
+\subsection{Clasificación supervisada}
+
+La clasificación supervisada es una rama del aprendizaje automático en la que un algoritmo induce una función de mapeo $f: \mathcal{X} \rightarrow \mathcal{Y}$ a partir de un conjunto de ejemplos previamente etiquetados $\{(x_i, y_i)\}_{i=1}^{n}$, donde $x_i$ representa el vector de características de una instancia y $y_i \in \{0, 1\}$ indica su clase real \parencite{sarker2020, safi2023}. En la literatura de detección de \textit{phishing}, coexisten familias de algoritmos con distintos compromisos entre interpretabilidad intrínseca y capacidad de modelado no lineal \parencite{sahingoz2019, aljofey2022}.
+
+Entre los modelos simples e intrínsecamente interpretables destacan la regresión logística y los árboles de decisión. La regresión logística estima la probabilidad condicional de pertenencia a la clase positiva mediante una combinación lineal ponderada pasada por la función sigmoide, permitiendo leer directamente el signo y la magnitud de cada coeficiente \parencite{salloum2022}. Por su parte, un árbol de decisión particiona recursivamente el espacio de características mediante reglas jerárquicas basadas en ganancia de información o impureza de Gini; aunque es transparente y veloz, un árbol individual tiende a sufrir alta varianza y sobreajuste frente a variaciones léxicas \parencite{sahingoz2019}.
+
+Para superar las limitaciones de los estimadores individuales, los modelos de ensamble combinan múltiples árboles de decisión \parencite{sarker2020}. \textit{Random Forest} aplica agregación por \textit{bootstrap} (\textit{bagging}) entrenando árboles independientes sobre submuestras aleatorias de datos y atributos para reducir la varianza \parencite{sahingoz2019, safi2023}. En contraste, los métodos de \textit{gradient boosting} ---como XGBoost y LightGBM--- construyen árboles de manera secuencial y aditiva, donde cada nuevo árbol corrige los errores residuales del ensamble previo optimizando una función de pérdida regularizada \parencite{aljofey2022, sarker2020}. Si bien los ensambles alcanzan métricas superiores a los modelos lineales o de árbol único en datos tabulares, sacrifican la interpretabilidad directa de sus reglas internas, lo que exige técnicas adicionales de explicación \parencite{do2022}. En este trabajo, este concepto se usa para comparar sistemáticamente dos modelos interpretables (regresión logística y árbol de decisión) frente a tres modelos de ensamble (Random Forest, XGBoost y LightGBM) bajo idénticas condiciones de validación.
+
+\subsection{Explicabilidad (XAI)}
+
+La Inteligencia Artificial Explicable (\textit{Explainable Artificial Intelligence}, XAI) comprende el conjunto de métodos y herramientas orientados a hacer comprensibles, transparentes y auditables las predicciones generadas por modelos complejos de aprendizaje automático para analistas humanos \parencite{do2022, sarker2020}. En entornos operativos de ciberseguridad, un sistema de alerta que se limita a emitir una etiqueta binaria resulta insuficiente: los equipos de respuesta a incidentes necesitan conocer qué atributos concretos justifican el bloqueo de un recurso, tanto para validar falsos positivos como para auditar que el modelo no dependa de correlaciones espurias \parencite{dou2017, do2022}.
+
+Dentro de XAI se distinguen dos niveles complementarios de análisis: la explicabilidad global, que cuantifica qué variables ejercen mayor influencia promedio sobre todas las decisiones del modelo en el conjunto de datos, y la explicabilidad local, que descompone la contribución exacta de cada característica para explicar una predicción individual \parencite{do2022}. Entre las técnicas disponibles destacan la importancia por permutación, LIME (\textit{Local Interpretable Model-agnostic Explanations}) y SHAP (\textit{SHapley Additive exPlanations}). SHAP se fundamenta en los valores de Shapley de la teoría de juegos cooperativos, asignando a cada característica $\phi_j$ su contribución marginal promedio ponderada sobre todas las coaliciones posibles de atributos, garantizando propiedades teóricas de aditividad local y consistencia \parencite{do2022}.
+
+Además de aportar transparencia operativa para el analista de seguridad, las explicaciones locales y globales cumplen un rol crítico como mecanismo de auditoría científica: si una variable carente de sentido causal o asociada al proceso de recolección domina las explicaciones SHAP, ello constituye un síntoma directo de fuga de información \parencite{dou2017, janez2023}. En este trabajo, este concepto se usa para explicar tanto de forma global (gráficos \textit{summary}) como local (gráficos \textit{waterfall}) las alertas generadas por el modelo de ensamble y para verificar la coherencia lógica de las señales aprendidas.
+
+\subsection{Fuga de información (\textit{data leakage})}
+
+La fuga de información (\textit{data leakage}) ocurre cuando, durante la fase de entrenamiento, un modelo recibe información directa o indirecta sobre la variable objetivo o sobre la distribución del conjunto de prueba que no estaría disponible en un escenario real de producción \parencite{dou2017, janez2023}. Aunque en la literatura de detección de \textit{phishing} abundan estudios con exactitudes superiores al 99 \%, revisiones críticas advierten que gran parte de esos resultados obedecen a fallas metodológicas en la separación de datos y en la construcción de variables \parencite{dou2017, safi2023}.
+
+En la clasificación de URLs se identifican cinco mecanismos principales de fuga de información: (1) presencia de URLs duplicadas o casi duplicadas entre entrenamiento y prueba; (2) partición aleatoria a nivel de URL, lo que permite que distintas rutas de un mismo dominio aparezcan simultáneamente en entrenamiento y prueba, haciendo que el modelo memorice el dominio en lugar de aprender patrones generalizables \parencite{sahingoz2019}; (3) ejecución de transformaciones de preprocesamiento (escalado, imputación o selección de variables) antes de dividir los datos; (4) inclusión de variables que delatan la etiqueta o que solo existen después del reporte del incidente (como consultas a listas negras posteriores); y (5) mezcla de registros futuros con pasados, ocultando la evolución temporal de los atacantes \parencite{janez2023, dou2017}.
+
+La consecuencia inmediata de la fuga de información es la obtención de métricas artificialmente infladas en laboratorio que se desploman al desplegar el sistema ante amenazas inéditas \parencite{janez2023}. En este trabajo, este concepto se usa para diseñar particiones estrictamente agrupadas por dominio, encapsular todo el preprocesamiento dentro de tuberías (\textit{pipelines}) ajustadas solo en entrenamiento y ejecutar pruebas de control específicas (evaluación por variable única y barajado aleatorio de etiquetas) que auditen y cuantifiquen la ausencia de fuga.
+
+\subsection{Generalización y cambio de dominio}
+
+La capacidad de generalización expresa el grado en que un modelo entrenado sobre una muestra finita mantiene su desempeño predictivo al enfrentarse a datos nuevos que no formaron parte del entrenamiento \parencite{sarker2020}. En ciberseguridad, esta propiedad se ve severamente desafiada por el cambio de dominio (\textit{domain shift} o \textit{dataset shift}), fenómeno definido formalmente por \textcite{janez2023} como la discrepancia entre la distribución conjunta de entradas y salidas $P(X, Y)$ durante el entrenamiento y durante el despliegue operativo.
+
+A diferencia de otros dominios estacionarios, el \textit{phishing} está gobernado por adversarios inteligentes que adaptan continuamente sus tácticas de evasión, modifican la estructura léxica de sus enlaces, rotan proveedores de alojamiento y cambian las marcas suplantadas \parencite{janez2023, do2022}. Como resultado, un detector puede experimentar degradación cuando cambia la fuente de recolección de datos, el periodo temporal de captura o los dominios específicos evaluados \parencite{janez2023, safi2023}. En sus experimentos longitudinales, \textcite{janez2023} demostraron que clasificadores con tasas de error inferiores al 6 \% en validación cruzada estática elevaron su error hasta un 48,81 \% al evaluarse sobre corpus de épocas posteriores.
+
+Por ello, la evaluación estándar dentro de la misma distribución resulta insuficiente para certificar la robustez de un detector de \textit{phishing}; se requiere una evaluación explícita fuera de distribución (\textit{out-of-distribution}), contrastando escenarios temporales y conjuntos de datos provenientes de fuentes distintas \parencite{janez2023, dou2017}. En este trabajo, este concepto se usa para medir la brecha de generalización entre el desempeño en dominios conocidos (partición por dominio sin fuga) y escenarios no vistos (partición temporal y evaluación \textit{cross-dataset} en fuentes independientes).
+
+\subsection{Métricas de evaluación}
+
+La evaluación rigurosa de un clasificador binario parte de la matriz de confusión, la cual contabiliza los verdaderos positivos ($TP$), verdaderos negativos ($TN$), falsos positivos ($FP$) y falsos negativos ($FN$) \parencite{dou2017}. A partir de estos conteos se derivan la precisión ($\text{Precision} = TP / (TP + FP)$), la sensibilidad o tasa de verdaderos positivos ($\text{Recall} = TP / (TP + FN)$), la puntuación $F_1$ definida como la media armónica entre precisión y \textit{recall}:
+\begin{equation}
+    F_1 = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}},
+\end{equation}
+y la tasa de falsos positivos ($\text{FPR} = FP / (FP + TN)$), la cual mide la proporción de sitios legítimos bloqueados erróneamente \parencite{dou2017, sahingoz2019}. Complementariamente, el área bajo la curva ROC (ROC-AUC) y el área bajo la curva precisión-\textit{recall} (PR-AUC) evalúan la capacidad discriminativa global a través de todos los posibles umbrales de decisión \parencite{dou2017, salloum2022}.
+
+\textcite{dou2017} advierten sobre la denominada ``Paradoja de la Exactitud'' (\textit{Accuracy Paradox}) en la detección de \textit{phishing}: dado que en el tráfico web real las URLs maliciosas constituyen una fracción minoritaria, un clasificador trivial que prediga todas las instancias como legítimas podría superar el 99 \% de exactitud sin detectar ataque alguno. Por esta razón, la literatura exige complementar o sustituir la exactitud simple mediante métricas sensibles al equilibrio entre errores de bloqueo y omisión, particularmente $F_1$, PR-AUC y FPR \parencite{dou2017, aljofey2022}. En este trabajo, este concepto se usa para reportar $F_1$, PR-AUC, ROC-AUC y FPR en todos los experimentos, junto con intervalos de confianza mediante \textit{bootstrap} y pruebas estadísticas de comparación entre modelos.
+
+% ==============================================================================
+% 4. ANTECEDENTES
+% ==============================================================================
+\section{Antecedentes}
+
+Con el fin de contextualizar el estado del arte y delimitar el vacío de investigación, se analizaron diez estudios científicos indexados correspondientes a las fuentes primarias del proyecto. Cada antecedente se presenta siguiendo la estructura: autor y año, objetivo, datos y método, resultado principal y limitación o relación con el presente estudio.
+
+\subsection{Síntesis individual de los antecedentes}
+
+\textcite{dou2017} realizaron una sistematización del conocimiento (\textit{SoK}) sobre la detección de \textit{phishing} web basada en software, con el objetivo de unificar taxonomías, conjuntos de datos, características y métricas de evaluación. Analizaron 107 esquemas publicados en la literatura especializada, proponiendo un ciclo de vida de cinco etapas y formalizando la evaluación estadística. Como resultado principal, evidenciaron la ``Paradoja de la Exactitud'' en tráfico desbalanceado y establecieron la obligatoriedad de reportar la tasa de falsos positivos (FPR) y la puntuación $F_1$. Su limitación frente a nuestro enfoque es que se trata de una revisión taxonómica sin implementación experimental propia; aporta la base formal de nuestras métricas y del ciclo de evaluación.
+
+\textcite{sahingoz2019} desarrollaron un sistema de detección de \textit{phishing} en tiempo real basado únicamente en características extraídas de la URL, con el objetivo de evitar dependencias de servicios externos como WHOIS o descarga de HTML. Construyeron un corpus de 73\,575 URLs (36\,400 legítimas de Alexa/DMOZ y 37\,175 de PhishTank) y compararon siete clasificadores clásicos con atributos léxicos y NLP. Obtuvieron el mejor resultado con Random Forest, alcanzando un 97,98 \% de exactitud. No obstante, emplearon partición aleatoria de los datos sin controlar la agrupación por dominio ni evaluar sobre fuentes externas, dejando abierta la posible inflación por fuga de dominio que este trabajo corrige.
+
+\textcite{sarker2020} presentaron una visión integral de la Ciencia de Datos en Ciberseguridad (CSDS) desde la perspectiva del aprendizaje automático, con el objetivo de estandarizar la transformación de datos de seguridad en servicios inteligentes. Mediante una revisión metodológica, propusieron una arquitectura multicapa de cinco fases que abarca ingesta, preparación, ingeniería de características, modelado y toma de decisiones. Concluyeron que los modelos de ensamble (\textit{bagging} y \textit{boosting}) superan sistemáticamente a los clasificadores individuales en datos de seguridad complejos. Como marco conceptual general, no ejecuta experimentos específicos sobre URLs de \textit{phishing}, pero estructura directamente la metodología por fases de nuestra investigación.
+
+\textcite{basit2021} elaboraron un estudio panorámico sobre técnicas de detección de \textit{phishing} basadas en inteligencia artificial, con el objetivo de clasificar los enfoques de aprendizaje automático, aprendizaje profundo, modelos híbridos y basados en escenarios. Sistematizaron las fases del ataque en \textit{inception} y \textit{harvesting}, identificando retos abiertos en latencia y evasión. Su principal hallazgo fue consolidar la taxonomía de algoritmos supervisados y sus vulnerabilidades operativas. Al ser una revisión bibliográfica, no aporta mediciones empíricas sobre particiones sin fuga ni explicabilidad local, aspectos que nuestro estudio implementa experimentalmente.
+
+\textcite{alhogail2021} propusieron un enfoque de detección de correos de \textit{phishing} combinando procesamiento de lenguaje natural (NLP) y redes convolucionales sobre grafos (GCN), con el objetivo de capturar dependencias semánticas entre términos sospechosos. Evaluaron su modelo sobre 8\,579 correos públicos (corpus Nazario y SpamAssassin), logrando una exactitud del 98,20 \% y una FPR de 0,015 (1,5 \%). Aunque su estudio se orienta a texto de correo electrónico y no a URLs aisladas ni a modelos tabulares ligeros, demuestra la eficacia de las señales léxicas y de mantener la FPR por debajo del umbral del 2 \%.
+
+\textcite{aljofey2022} diseñaron un detector de sitios web de \textit{phishing} sin servicios de terceros, con el objetivo de integrar secuencias de caracteres de la URL, hipervínculos y contenido textual del código HTML. Evaluaron clasificadores sobre un dataset propio de 60\,252 páginas (D1) y un conjunto de referencia de 10\,000 sitios (D2), obteniendo con XGBoost una exactitud del 98,48 \%, sensibilidad del 99,04 \% y FPR del 2,09 \% en D2. Sin embargo, los autores reconocen que la descarga y análisis del HTML introduce latencia significativa y falla cuando el código se ofusca con JavaScript o el sitio está caído; nuestro trabajo retoma XGBoost pero restringe la entrada a características puramente léxicas de la URL y evalúa su explicabilidad con SHAP.
+
+\textcite{do2022} ejecutaron una revisión sistemática de 81 artículos y un análisis empírico sobre aprendizaje profundo para la detección de \textit{phishing}, con el objetivo de establecer una taxonomía de arquitecturas (CNN, LSTM, BiLSTM) y diagnosticar sus desafíos. Encontraron que las redes profundas requieren ajuste manual costoso, hardware GPU especializado, tiempos elevados de inferencia y presentan fragilidad frente a perturbaciones adversarias en la URL. Esta evidencia justifica que nuestro trabajo priorice modelos tabulares interpretables y ensambles basados en árboles, mucho más ligeros y auditables mediante SHAP.
+
+\textcite{salloum2022} condujeron una revisión sistemática de 100 estudios sobre detección de \textit{phishing} mediante técnicas de NLP, con el objetivo de identificar las representaciones textuales, conjuntos de datos y plataformas predominantes. Reportaron que TF-IDF y el análisis léxico de caracteres constituyen las técnicas de extracción más adoptadas y que el 74 \% de las investigaciones emplean Python con Scikit-Learn. Si bien su análisis se enfoca en el dominio de correos electrónicos y no audita la fuga de información en particiones de URLs, respalda nuestra selección tecnológica y el uso de atributos léxicos.
+
+\textcite{janez2023} investigaron las estrategias de evasión de atacantes y el problema del \textit{dataset shift} en filtros basados en aprendizaje automático, con el objetivo de medir la pérdida de desempeño al desplegar modelos fuera de su periodo de entrenamiento. Evaluaron clasificadores sobre seis corpus ordenados cronológicamente (incluyendo TREC 2005 y 2007), demostrando que modelos con menos del 6 \% de error en validación cruzada estática sufrieron incrementos de error de hasta 48,81 \% al evaluarse en dominios temporales posteriores. Este hallazgo fundamenta directamente la inclusión de particiones temporales y \textit{cross-dataset} en nuestro diseño experimental.
+
+\textcite{safi2023} realizaron una revisión sistemática de 80 investigaciones recientes sobre detección de sitios web de \textit{phishing}, con el objetivo de comparar listas, heurísticas, similitud visual, aprendizaje automático y aprendizaje profundo. Contabilizaron que el aprendizaje automático fue el enfoque más utilizado (57 de 80 estudios), Random Forest lideró la preferencia de clasificadores (38,75 \%, seguido de SVM con 36,25 \%) y PhishTank constituyó la fuente pública predominante (66,25 \%). Advierten problemas de calidad y desbalance en los corpus públicos, pero no miden experimentalmente el impacto de la fuga por dominio ni la explicabilidad, brecha que cubre nuestra investigación.
+
+\subsection{Tabla comparativa de antecedentes y síntesis del vacío}
+
+La Tabla~\ref{tab:antecedentes} resume los diez antecedentes revisados y su relación directa con el presente estudio.
+
+\begin{table}[H]
+\centering
+\caption{Resumen comparativo de los antecedentes científicos seleccionados}
+\label{tab:antecedentes}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Autor (año)} & \textbf{Qué hizo} & \textbf{Resultado principal} & \textbf{Limitación / Relación con el estudio} \\
+\midrule
+\textcite{dou2017} & Sistematización (SoK) de 107 esquemas de detección web. & Formalizó la Paradoja de la Exactitud y el uso de FPR y $F_1$. & Marco teórico de métricas; no ejecuta experimentos con SHAP ni particiones por dominio. \\
+\addlinespace
+\textcite{sahingoz2019} & Clasificación de 73\,575 URLs con 7 algoritmos clásicos y NLP. & Random Forest alcanzó 97,98 \% de exactitud. & Partición aleatoria sin agrupar por dominio; no mide generalización \textit{cross-dataset}. \\
+\addlinespace
+\textcite{sarker2020} & Propuesta de arquitectura multicapa CSDS para ciberseguridad. & Fundamentó superioridad de ensambles en datos de seguridad. & Marco metodológico general; nuestro estudio lo aplica al flujo de URLs. \\
+\addlinespace
+\textcite{basit2021} & Revisión panorámica de técnicas IA y fases de ataque. & Taxonomía en fases \textit{inception} y \textit{harvesting}. & Revisión conceptual sin validación empírica de fuga o explicabilidad. \\
+\addlinespace
+\textcite{alhogail2021} & Detección de correos \textit{phishing} con NLP y GCN (8\,579 correos). & 98,20 \% de exactitud y FPR de 1,5 \%. & Enfocado en texto de correo; aporta umbral de referencia para FPR ($<2\%$). \\
+\addlinespace
+\textcite{aljofey2022} & Detección multimodal (URL + HTML) con XGBoost (D1 y D2). & XGBoost logró 98,48 \% de exactitud y FPR de 2,09 \%. & Dependencia de HTML introduce latencia; aquí se evalúa XGBoost solo con URLs y SHAP. \\
+\addlinespace
+\textcite{do2022} & Revisión de 81 trabajos y análisis de Deep Learning en \textit{phishing}. & Evidenció alto costo GPU, latencia y fragilidad adversaria. & Justifica priorizar modelos tabulares interpretables y ensambles con XAI. \\
+\addlinespace
+\textcite{salloum2022} & Revisión sistemática de 100 estudios de NLP en \textit{phishing}. & 74 \% usa Python/Scikit-Learn; predomina TF-IDF. & Centrado en correo; respalda el entorno experimental en Python y atributos léxicos. \\
+\addlinespace
+\textcite{janez2023} & Análisis longitudinal de \textit{dataset shift} en filtros de spam. & Error real subió hasta 48,81 \% en periodos posteriores. & Justifica evaluar partición temporal y \textit{cross-dataset} en fuentes no vistas. \\
+\addlinespace
+\textcite{safi2023} & Revisión de 80 artículos de detección web de \textit{phishing}. & Random Forest líder (38,75 \%); PhishTank en 66,25 \% de estudios. & Señala problemas de datos sin cuantificar experimentalmente la fuga por dominio. \\
+\bottomrule
+\end{tabularx}
+\caption*{\footnotesize \textit{Fuente:} Elaboración propia a partir de las diez fuentes primarias del estudio.}
+\end{table}
+
+\textbf{Síntesis del vacío de investigación:} Los estudios revisados demuestran que los algoritmos supervisados basados en árboles y el análisis léxico alcanzan altos porcentajes de acierto en conjuntos estáticos \parencite{sahingoz2019, aljofey2022}, y que la literatura reconoce teóricamente tanto la Paradoja de la Exactitud \parencite{dou2017} como la degradación por \textit{dataset shift} \parencite{janez2023} y las limitaciones de opacidad y costo de las redes profundas \parencite{do2022}. Sin embargo, persiste un vacío metodológico en la integración simultánea de tres elementos sobre un mismo protocolo reproducible: (1) auditoría explícita de fuga de información mediante particiones agrupadas por dominio, temporales y entre fuentes independientes; (2) cuantificación comparativa de la brecha de generalización entre modelos interpretables y modelos de ensamble; y (3) explicabilidad global y local mediante SHAP para validar la coherencia de las alertas de \textit{phishing}.
+
+% ==============================================================================
+% 5. OBJETIVOS
+% ==============================================================================
+\section{Objetivos}
+
+\subsection{Objetivo general}
+Desarrollar un modelo de minería de datos explicable para la detección de \textit{phishing} que controle la fuga de información y mantenga su desempeño en dominios no vistos.
+
+\subsection{Objetivos específicos}
+\begin{enumerate}[label=\textbf{OE\arabic*.}, leftmargin=1.2cm]
+    \item Construir un corpus de URLs legítimas y de \textit{phishing} a partir de fuentes públicas y periodos distintos, libre de duplicados y de fuga de información entre particiones.
+    \item Comparar el desempeño de modelos interpretables y de ensamble para la clasificación de \textit{phishing}, mediante $F_1$, PR-AUC, ROC-AUC y tasa de falsos positivos (FPR).
+    \item Cuantificar el efecto de la fuga de información comparando una evaluación con partición aleatoria frente a una evaluación con partición por dominio y por fecha.
+    \item Evaluar la capacidad de generalización del modelo en conjuntos de datos, periodos y dominios no vistos durante el entrenamiento.
+    \item Explicar las predicciones del modelo mediante SHAP para identificar las características que más influyen en la detección, tanto a nivel global como local.
+\end{enumerate}
+
+% ==============================================================================
+% 6. METODOLOGÍA DE TRABAJO
+% ==============================================================================
+\section{Metodología de trabajo}
+
+\subsection{Tipo y diseño de investigación}
+La investigación es de tipo \textbf{aplicada} y enfoque \textbf{cuantitativo}, con un diseño \textbf{cuasiexperimental} comparativo, dado que se manipulan deliberadamente los esquemas de partición de datos (aleatoria, por dominio, temporal y entre fuentes) y las familias de algoritmos (interpretables frente a ensambles) para medir su efecto controlado sobre métricas objetivas de desempeño y generalización \parencite{sarker2020, dou2017}.
+
+\subsection{Fuentes de datos}
+Se integraron cuatro repositorios públicos internacionales distribuidos en dos periodos temporales (noviembre y diciembre de 2026), siguiendo el consenso de fuentes reportado por \textcite{safi2023}:
+\begin{itemize}
+    \item \textbf{OpenPhish:} 300 URLs de \textit{phishing} recolectadas el 24 de noviembre de 2026 (Periodo 1) y 300 URLs adicionales recolectadas el 22 de diciembre de 2026 (Periodo 2).
+    \item \textbf{Tranco Top 1M:} 300 URLs legítimas recolectadas el 24 de noviembre de 2026 (Periodo 1) y 596 URLs válidas no solapadas recolectadas el 22 de diciembre de 2026 (Periodo 2).
+    \item \textbf{PhishTank:} 399 URLs de \textit{phishing} verificadas, descargadas el 22 de diciembre de 2026 como fuente maliciosa externa para la evaluación fuera de distribución.
+    \item \textbf{Majestic Million:} 225 URLs legítimas únicas tras deduplicación, descargadas el 22 de diciembre de 2026 como fuente benigna externa.
+\end{itemize}
+Tras la limpieza y eliminación de 280 registros duplicados sobre un total bruto de 2\,400 URLs, el corpus consolidado quedó conformado por \textbf{2\,120 URLs únicas} pertenecientes a \textbf{1\,397 dominios registrados distintos}.
+
+\subsection{Ruta de trabajo por fases}
+La investigación siguió una ruta práctica de ocho fases basada en CRISP-DM y en el ciclo CSDS de \textcite{sarker2020}:
+\begin{enumerate}
+    \item \textbf{Fase 0 -- Planificación:} Se definió la URL como unidad de análisis, la clase positiva como \textit{phishing} ($y=1$) y los costos asimétricos de error (un FP bloquea un sitio legítimo; un FN permite el ataque). Se fijaron previamente $F_1$, PR-AUC, ROC-AUC y FPR con umbral estándar $\tau = 0,5$.
+    \item \textbf{Fase 1 -- Recolección y limpieza de datos:} Se descargaron las URLs registrando fuente y fecha. Se normalizaron a minúsculas, se filtraron esquemas HTTP/HTTPS válidos, se eliminaron duplicados exactos y se extrajo el dominio registrado mediante \texttt{tldextract}. Salida: \texttt{corpus\_limpio.csv} (2\,120 registros).
+    \item \textbf{Fase 2 -- Particiones sin fuga:} Se construyeron cuatro escenarios de evaluación: (a) \textit{Aleatoria} (75/25 estratificada, usada solo como control negativo con fuga); (b) \textit{Por dominio} mediante \texttt{GroupShuffleSplit} agrupando por \texttt{dominio} (1\,670 entrenamiento / 450 prueba, 0 dominios repetidos); (c) \textit{Temporal} (600 registros de 2026-11 en entrenamiento / 666 registros de 2026-12 en prueba excluyendo dominios previos); y (d) \textit{Otro dataset} (1\,496 registros de OpenPhish+Tranco en entrenamiento / 480 registros de PhishTank+Majestic en prueba, 0 dominios repetidos).
+    \item \textbf{Fase 3 -- Auditoría de fuga de información:} Se verificó intersección nula de URLs y dominios en las particiones válidas. Todo preprocesamiento (\texttt{SimpleImputer} y \texttt{StandardScaler}) se encapsuló en objetos \texttt{Pipeline} ajustados únicamente sobre el entrenamiento. Se aplicaron dos pruebas de control: entrenamiento individual con una sola variable a la vez y prueba de barajado aleatorio de etiquetas (\textit{label shuffle test}).
+    \item \textbf{Fase 4 -- Ingeniería de características y modelado:} Se extrajeron 20 características léxicas y sintácticas puras observables en tiempo real sin consultas de red ni listas negras (Tabla~\ref{tab:variables}). Se entrenaron dos modelos interpretables (Regresión Logística y Árbol de Decisión), tres modelos de ensamble (Random Forest, XGBoost y LightGBM) y una línea base neuronal (Perceptrón Multicapa, MLP, con capas ocultas de 64 y 32 neuronas), ajustando hiperparámetros con \texttt{GroupKFold} ($k=3$) por dominio solo sobre el conjunto de entrenamiento.
+    \item \textbf{Fase 5 -- Evaluación en dominio conocido, desbalance realista y dominios no vistos:} Se midieron $F_1$, PR-AUC, ROC-AUC, FPR, $\text{FPR@TPR}\ge 95\%$ y latencia de inferencia ($\text{ms/URL}$) en los cuatro escenarios, además de un escenario desbalanceado 10:1. Se calculó la brecha de generalización ($\text{Métrica}_{\text{conocido}} - \text{Métrica}_{\text{no visto}}$), intervalos de confianza al 95 \% mediante \textit{bootstrap} (1\,000 réplicas) y pruebas estadísticas de McNemar.
+    \item \textbf{Fase 6 -- Explicabilidad:} Se aplicó \texttt{shap.TreeExplainer} sobre LightGBM en la partición por dominio para generar el gráfico global \textit{beeswarm} (top 10 variables) y gráficos locales \textit{waterfall} para casos concretos (Verdadero Positivo y Falso Positivo), auditando la coherencia lógica de las variables dominantes.
+    \item \textbf{Fase 7 -- Documentación y reproducibilidad:} Se fijó la semilla aleatoria \texttt{RANDOM\_STATE = 42}, se registraron las versiones de librerías y se implementaron cuatro Jupyter Notebooks ejecutables (\texttt{01\_ingesta\_y\_limpieza.ipynb} a \texttt{04\_explicabilidad\_shap.ipynb}).
+\end{enumerate}
+
+\subsection{Variables léxicas extraídas}
+
+\begin{table}[H]
+\centering
+\caption{Conjunto de 20 características léxicas y sintácticas extraídas de la URL}
+\label{tab:variables}
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X >{\ttfamily\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{\textrm{Variable}} & \textbf{Descripción} & \textbf{\textrm{Variable}} & \textbf{Descripción} \\
+\midrule
+url\_len & Longitud total de la URL. & n\_digits & Cantidad total de dígitos. \\
+host\_len & Longitud del nombre de host. & digit\_ratio & Proporción de dígitos sobre longitud. \\
+path\_len & Longitud de ruta y consulta. & special\_ratio & Proporción de símbolos especiales. \\
+n\_dots & Número de puntos (\texttt{.}). & n\_subdomains & Cantidad de subdominios (sin \texttt{www}). \\
+n\_hyphens & Número de guiones (\texttt{-}). & has\_ip & Presencia de IPv4 en el host (0/1). \\
+n\_underscores & Número de guiones bajos (\texttt{\_}). & has\_at & Presencia del símbolo \texttt{@} (0/1). \\
+n\_slashes & Número de barras (\texttt{/}). & is\_https & Uso de protocolo HTTPS (0/1). \\
+n\_question & Número de signos \texttt{?}. & suspicious\_words & Conteo de términos clave (\textit{login, verify, secure, bank}, etc.). \\
+n\_equals & Número de signos \texttt{=}. & url\_entropy & Entropía de Shannon de la URL. \\
+host\_entropy & Entropía de Shannon del host. & risky\_tld & Pertenencia a TLD de alto riesgo (0/1). \\
+\bottomrule
+\end{tabularx}
+\caption*{\footnotesize \textit{Fuente:} Elaboración propia basada en las señales léxicas descritas por \textcite{sahingoz2019} y \textcite{aljofey2022}.}
+\end{table}
+
+\subsection{Herramientas y entorno de ejecución}
+El experimento se ejecutó en Windows 10 con Python 3.10.8 y las librerías \texttt{pandas}, \texttt{numpy}, \texttt{tldextract}, \texttt{scikit-learn} 1.7.2, \texttt{xgboost} 3.2.0, \texttt{lightgbm} 4.7.0, \texttt{shap} 0.49.1, \texttt{scipy} y \texttt{matplotlib}, documentado en Jupyter Notebooks.
+
+% ==============================================================================
+% 7. RESULTADOS Y DISCUSIÓN
+% ==============================================================================
+\section{Resultados y discusión}
+
+Los resultados se presentan ordenados estrictamente de acuerdo con los cinco objetivos específicos planteados.
+
+\subsection{OE1: Corpus limpio y particiones libres de fuga}
+
+El proceso de ingesta y curación consolidó 2\,120 URLs únicas (Tabla~\ref{tab:corpus}) tras eliminar 280 duplicados. La auditoría de intersección confirmó que la partición aleatoria filtró \textbf{58 dominios repetidos} entre entrenamiento y prueba, mientras que las particiones \textit{Por dominio}, \textit{Temporal} y \textit{Otro dataset} mantuvieron \textbf{0 URLs repetidas y 0 dominios repetidos}. En la prueba de variable individual, ninguna característica alcanzó 1,00 por sí sola (la mayor fue \texttt{url\_len} con ROC-AUC = 0,9351, seguida de \texttt{url\_entropy} = 0,9129 y \texttt{host\_entropy} = 0,8709). Al barajar aleatoriamente las etiquetas (\textit{label shuffle}), el ROC-AUC cayó a 0,5702 ($F_1 = 0,4576$), confirmando la ausencia de fuga estructural.
+
+\begin{table}[H]
+\centering
+\caption{Composición del corpus limpio por fuente, periodo y clase}
+\label{tab:corpus}
+\small
+\begin{tabular}{llrr}
+\toprule
+\textbf{Fuente pública} & \textbf{Periodo} & \textbf{Etiqueta} & \textbf{Registros únicos} \\
+\midrule
+OpenPhish & 2026-11 & Phishing (1) & 300 \\
+Tranco Top 1M & 2026-11 & Legítima (0) & 300 \\
+OpenPhish & 2026-12 & Phishing (1) & 300 \\
+Tranco Top 1M & 2026-12 & Legítima (0) & 596 \\
+PhishTank & 2026-12 & Phishing (1) & 399 \\
+Majestic Million & 2026-12 & Legítima (0) & 225 \\
+\midrule
+\textbf{Total consolidado} & \textbf{2026-11 / 2026-12} & \textbf{999 Phishing / 1\,121 Legítimas} & \textbf{2\,120} \\
+\bottomrule
+\end{tabular}
+\caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{table}
+
+La Tabla~\ref{tab:corpus} muestra un corpus equilibrado entre clases (47,1 \% \textit{phishing} y 52,9 \% legítimas) y diversificado en fuentes y fechas, lo que habilita pruebas realistas fuera de distribución.
+
+\subsection{OE2: Comparación de modelos interpretables, ensambles, red neuronal, latencia y desbalance 10:1}
+
+La Tabla~\ref{tab:comparativa_dominio} presenta el desempeño de los seis clasificadores bajo la partición por dominio (sin fuga), incluyendo intervalos de confianza \textit{bootstrap} al 95 \%, $\text{FPR@TPR}\ge 95\%$ y latencia de inferencia en milisegundos por URL.
+
+\begin{table}[H]
+\centering
+\caption{Comparación de modelos en partición por dominio sin fuga ($n_{\text{prueba}} = 450$)}
+\label{tab:comparativa_dominio}
+\scriptsize
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Modelo} & \textbf{$F_1$} & \textbf{IC 95 \% ($F_1$)} & \textbf{PR-AUC} & \textbf{ROC-AUC} & \textbf{FPR} & \textbf{FPR@TPR95} & \textbf{ms/URL} \\
+\midrule
+Regresión Logística & 0,9965 & [0,9888 -- 1,0000] & 0,9998 & 0,9999 & 0,0033 & 0,0000 & 0,0097 \\
+Árbol de Decisión & 0,9716 & [0,9500 -- 0,9894] & 0,9816 & 0,9927 & 0,0033 & 0,0033 & 0,0080 \\
+Random Forest & 0,9965 & [0,9890 -- 1,0000] & 0,9939 & 0,9981 & 0,0033 & 0,0033 & 0,1737 \\
+XGBoost & 0,9965 & [0,9891 -- 1,0000] & 0,9989 & 0,9995 & 0,0033 & 0,0033 & 0,0095 \\
+LightGBM & 0,9965 & [0,9887 -- 1,0000] & 0,9993 & 0,9997 & 0,0033 & 0,0033 & 0,0177 \\
+Red Neuronal (MLP) & 0,9826 & [0,9668 -- 0,9964] & 0,9969 & 0,9986 & 0,0065 & 0,0033 & 0,0058 \\
+\bottomrule
+\end{tabular}
+\caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth]{figuras/fig2_curvas_pr.png}
+    \caption{Curvas precisión--recall de los modelos evaluados en partición por dominio}
+    \label{fig:curvas_pr}
+    \caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{figuras/fig3_latencia_vs_f1.png}
+    \caption{Compromiso entre precisión ($F_1$) y latencia de inferencia en tiempo real ($\text{ms/URL}$)}
+    \label{fig:latencia}
+    \caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{figure}
+
+Tanto en la Tabla~\ref{tab:comparativa_dominio} como en las Figuras~\ref{fig:curvas_pr} y~\ref{fig:latencia}, Regresión Logística, Random Forest, XGBoost y LightGBM alcanzan $F_1 = 0,9965$ con $\text{FPR} = 0,33\%$ y latencias sub-milisegundo ($0,0095$ a $0,1737\text{ ms/URL}$). La prueba de McNemar no detectó diferencias estadísticamente significativas entre LightGBM y Regresión Logística ($\chi^2 = 1,0000, p = 0,3173$) ni entre LightGBM y MLP ($\chi^2 = 2,2500, p = 0,1336$) en dominios conocidos.
+
+Adicionalmente, para contrastar la Paradoja de la Exactitud advertida por \textcite{dou2017}, la Tabla~\ref{tab:desbalance} reporta el desempeño bajo un escenario desbalanceado realista 10:1 (306 URLs legítimas frente a 30 de \textit{phishing}).
+
+\begin{table}[H]
+\centering
+\caption{Evaluación en escenario desbalanceado realista 10:1 ($n_{\text{leg}} = 306$, $n_{\text{phish}} = 30$)}
+\label{tab:desbalance}
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Modelo} & \textbf{$F_1$} & \textbf{PR-AUC} & \textbf{ROC-AUC} & \textbf{FPR} & \textbf{FPR@TPR95} \\
+\midrule
+Regresión Logística & 0,9836 & 0,9989 & 0,9999 & 0,0033 & 0,0000 \\
+Árbol de Decisión & 0,9836 & 0,9677 & 0,9984 & 0,0033 & 0,0033 \\
+Random Forest & 0,9836 & 0,9804 & 0,9985 & 0,0033 & 0,0033 \\
+XGBoost & 0,9836 & 0,9978 & 0,9998 & 0,0033 & 0,0033 \\
+LightGBM & 0,9836 & 0,9978 & 0,9998 & 0,0033 & 0,0033 \\
+Red Neuronal (MLP) & 0,9677 & 0,9916 & 0,9992 & 0,0065 & 0,0033 \\
+\bottomrule
+\end{tabular}
+\caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{table}
+
+Bajo desbalance 10:1 (Tabla~\ref{tab:desbalance}), todos los modelos basados en árboles y la Regresión Logística sostienen $F_1 = 0,9836$ con $\text{FPR} = 0,33\%$, mientras que la Red Neuronal (MLP) desciende a $F_1 = 0,9677$ y duplica la tasa de falsos positivos ($0,65\%$).
+
+\subsection{OE3 y OE4: Efecto de la fuga y generalización en dominios no vistos}
+
+La Tabla~\ref{tab:escenarios} y la Figura~\ref{fig:f1_escenarios} contrastan el $F_1$, PR-AUC y FPR a través de los cuatro esquemas de evaluación, mientras que la Tabla~\ref{tab:brecha} cuantifica la brecha de generalización entre el escenario por dominio conocido y el conjunto de datos externo no visto (PhishTank + Majestic).
+
+\begin{table}[H]
+\centering
+\caption{Desempeño por esquema de partición y evaluación fuera de distribución}
+\label{tab:escenarios}
+\scriptsize
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Escenario} & \textbf{Modelo} & \textbf{$F_1$} & \textbf{PR-AUC} & \textbf{ROC-AUC} & \textbf{FPR} & \textbf{FPR@TPR95} \\
+\midrule
+Aleatoria (con fuga) & Regresión Logística & 0,9960 & 0,9998 & 0,9998 & 0,0000 & 0,0000 \\
+Aleatoria (con fuga) & XGBoost & 0,9980 & 1,0000 & 1,0000 & 0,0000 & 0,0000 \\
+Aleatoria (con fuga) & Red Neuronal (MLP) & 0,9940 & 0,9998 & 0,9998 & 0,0000 & 0,0000 \\
+\midrule
+Por dominio (sin fuga) & Random Forest & 0,9965 & 0,9939 & 0,9981 & 0,0033 & 0,0033 \\
+Por dominio (sin fuga) & LightGBM & 0,9965 & 0,9993 & 0,9997 & 0,0033 & 0,0033 \\
+Por dominio (sin fuga) & Red Neuronal (MLP) & 0,9826 & 0,9969 & 0,9986 & 0,0065 & 0,0033 \\
+\midrule
+Temporal (2026-11 $\rightarrow$ 12) & Regresión Logística & 0,9640 & 0,9870 & 0,9976 & 0,0000 & 0,0067 \\
+Temporal (2026-11 $\rightarrow$ 12) & Árbol de Decisión & 0,9429 & 0,8986 & 0,9364 & 0,0034 & 0,9882 \\
+Temporal (2026-11 $\rightarrow$ 12) & Random Forest & 0,9650 & 0,9808 & 0,9933 & 0,0034 & 0,0000 \\
+Temporal (2026-11 $\rightarrow$ 12) & XGBoost & 0,9640 & 0,9811 & 0,9940 & 0,0000 & 0,0084 \\
+Temporal (2026-11 $\rightarrow$ 12) & LightGBM & 0,9645 & 0,9843 & 0,9955 & 0,0017 & 0,0051 \\
+Temporal (2026-11 $\rightarrow$ 12) & Red Neuronal (MLP) & 0,7582 & 0,8776 & 0,9618 & 0,0690 & 0,0572 \\
+\midrule
+Otro dataset (no visto) & Regresión Logística & 0,9702 & 0,9980 & 0,9956 & 0,0059 & 0,0059 \\
+Otro dataset (no visto) & Árbol de Decisión & 0,9919 & 0,9933 & 0,9922 & 0,0059 & 0,0059 \\
+Otro dataset (no visto) & Random Forest & 0,9919 & 0,9990 & 0,9984 & 0,0059 & 0,0059 \\
+Otro dataset (no visto) & XGBoost & 0,9820 & 0,9990 & 0,9984 & 0,0059 & 0,0059 \\
+Otro dataset (no visto) & LightGBM & 0,9753 & 0,9993 & 0,9987 & 0,0059 & 0,0059 \\
+Otro dataset (no visto) & Red Neuronal (MLP) & 0,9820 & 0,9996 & 0,9992 & 0,0059 & 0,0059 \\
+\bottomrule
+\end{tabular}
+\caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figuras/fig1_f1_escenarios.png}
+    \caption{Comparación de $F_1$ por esquema de partición y generalización fuera de distribución}
+    \label{fig:f1_escenarios}
+    \caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Brecha de generalización entre dominio conocido y conjunto de datos externo no visto}
+\label{tab:brecha}
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Modelo} & \textbf{$F_1$ conocido} & \textbf{$F_1$ no visto} & \textbf{Brecha $F_1$} & \textbf{FPR conocido} & \textbf{FPR no visto} \\
+\midrule
+Regresión Logística & 0,9965 & 0,9702 & 0,0263 & 0,0033 & 0,0059 \\
+Árbol de Decisión & 0,9716 & 0,9919 & $-$0,0203 & 0,0033 & 0,0059 \\
+Random Forest & 0,9965 & 0,9919 & 0,0046 & 0,0033 & 0,0059 \\
+XGBoost & 0,9965 & 0,9820 & 0,0145 & 0,0033 & 0,0059 \\
+LightGBM & 0,9965 & 0,9753 & 0,0213 & 0,0033 & 0,0059 \\
+Red Neuronal (MLP) & 0,9826 & 0,9820 & 0,0006 & 0,0065 & 0,0059 \\
+\bottomrule
+\end{tabular}
+\caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{table}
+
+La Tabla~\ref{tab:escenarios} y la Figura~\ref{fig:f1_escenarios} revelan un hallazgo central: mientras la partición aleatoria produce métricas artificialmente cercanas a la perfección (XGBoost $F_1 = 0,9980$, FPR = 0,0000), la evaluación temporal entre noviembre y diciembre de 2026 expone una severa degradación de la Red Neuronal MLP ($F_1$ cae de 0,9826 a 0,7582 y FPR sube a 0,0690), en tanto que Random Forest (0,9650) y LightGBM (0,9645) preservan su estabilidad. En el conjunto de datos externo no visto (Tabla~\ref{tab:brecha}), Random Forest logra el mejor equilibrio con $F_1 = 0,9919$ y una brecha mínima de $0,0046$.
+
+\subsection{OE5: Explicabilidad global y local mediante SHAP}
+
+La Figura~\ref{fig:shap_summary} muestra el gráfico SHAP \textit{summary} con las 10 características más influyentes sobre LightGBM, y las Figuras~\ref{fig:shap_tp} y~\ref{fig:shap_fp} ilustran dos explicaciones locales \textit{waterfall}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figuras/fig4_shap_summary.png}
+    \caption{Explicabilidad global SHAP (\textit{beeswarm}) con las 10 variables más influyentes}
+    \label{fig:shap_summary}
+    \caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{figure}
+
+En la Figura~\ref{fig:shap_summary}, las variables dominantes son el número de subdominios (\texttt{n\_subdomains}, $|\text{SHAP}| = 5,168$), la longitud de la URL (\texttt{url\_len} = 1,655), el número de puntos (\texttt{n\_dots} = 1,653), la longitud de ruta (\texttt{path\_len} = 1,600) y el indicador HTTPS (\texttt{is\_https} = 1,520). Todas corresponden a señales estructurales legítimas de ofuscación de URLs, descartando variables espurias.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figuras/fig5_shap_waterfall_tp.png}
+    \caption{Explicación local SHAP (\textit{waterfall}) para un Verdadero Positivo}
+    \label{fig:shap_tp}
+    \caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figuras/fig6_shap_waterfall_fp.png}
+    \caption{Explicación local SHAP (\textit{waterfall}) para un Falso Positivo}
+    \label{fig:shap_fp}
+    \caption*{\footnotesize \textit{Fuente:} Elaboración propia.}
+\end{figure}
+
+En el caso Verdadero Positivo (\texttt{http://www.fhjdjdhtyd.weebly.com/}, Figura~\ref{fig:shap_tp}), el modelo eleva la probabilidad de \textit{phishing} principalmente por la ausencia de HTTPS (\texttt{is\_https = 0}) y la estructura de subdominios en un proveedor gratuito. En cambio, en el Falso Positivo (\texttt{https://www.workspaceupdates.googleblog.com/}, Figura~\ref{fig:shap_fp}), la longitud elevada del host y los múltiples puntos empujaron la predicción errónea pese al uso de HTTPS, ilustrando cómo SHAP permite diagnosticar falsas alarmas en dominios legítimos largos. (No se presentaron falsos negativos para LightGBM en el conjunto de prueba por dominio).
+
+\subsection{Discusión y limitaciones}
+
+Los resultados obtenidos concuerdan con \textcite{sahingoz2019} y \textcite{aljofey2022} al confirmar que los ensambles basados en árboles alcanzan valores de $F_1$ superiores a 0,99 y FPR por debajo del 1 \% utilizando únicamente características léxicas con latencias sub-milisegundo ($0,0095$ a $0,1737\text{ ms/URL}$), evitando los 2\,000--3\,500 ms requeridos por la descarga de HTML o el sobrecosto computacional de redes profundas señalado por \textcite{do2022}. Más aún, el desplome de la Red Neuronal (MLP) en la partición temporal (de $F_1 = 0,9826$ a $0,7582$) y su menor desempeño bajo desbalance 10:1 ($F_1 = 0,9677$ frente a $0,9836$ en ensambles) respalda empíricamente las advertencias de \textcite{janez2023} sobre el \textit{dataset shift}, de \textcite{do2022} sobre la fragilidad de las redes neuronales y de \textcite{dou2017} sobre la Paradoja de la Exactitud.
+
+Entre las principales limitaciones del estudio se identifican: (1) el tamaño muestral acotado del corpus (2\,120 URLs) y la ventana temporal de un mes entre periodos (noviembre y diciembre de 2026); (2) el balance artificial cercano al 50/50 de las fuentes públicas, que en tráfico real altamente desbalanceado requeriría recalibración del umbral; y (3) la vulnerabilidad inherente de los atributos léxicos frente a URLs acortadas (\textit{URL shorteners}) o ataques alojados en dominios legítimos comprometidos, limitación ya documentada por \textcite{sahingoz2019}.
+
+% ==============================================================================
+% 8. CONCLUSIONES Y RECOMENDACIONES
+% ==============================================================================
+\section{Conclusiones y recomendaciones}
+
+\subsection{Conclusiones}
+\begin{enumerate}
+    \item \textbf{Respecto a OE1:} Se construyó un corpus limpio y reproducible de 2\,120 URLs únicas (1\,397 dominios) provenientes de OpenPhish, Tranco, PhishTank y Majestic Million, eliminando 280 duplicados y garantizando cero intersección de URLs y dominios en las particiones por dominio, temporal y entre conjuntos de datos.
+    \item \textbf{Respecto a OE2:} Bajo partición por dominio sin fuga, Regresión Logística, Random Forest, XGBoost y LightGBM alcanzaron $F_1 = 0,9965$ ($\text{FPR} = 0,0033$, latencia $< 0,18\text{ ms/URL}$) y sostuvieron $F_1 = 0,9836$ en el escenario desbalanceado 10:1, sin diferencias estadísticamente significativas frente a MLP en dominios conocidos según McNemar ($p = 0,1336$).
+    \item \textbf{Respecto a OE3:} Se comprobó que la partición aleatoria filtró 58 dominios repetidos e infló el desempeño hasta $F_1 = 0,9980$ (FPR = 0,0000), mientras que la auditoría de control descartó variables individuales que delataran la etiqueta y redujo el ROC-AUC a 0,5702 al barajar las etiquetas.
+    \item \textbf{Respecto a OE4:} Al evaluar fuera de distribución, la partición temporal evidenció la fragilidad de la Red Neuronal MLP ($F_1$ cayó 22,4 puntos, hasta $0,7582$, con $\text{FPR} = 0,0690$), mientras que Random Forest ($F_1 = 0,9650$) y LightGBM ($F_1 = 0,9645$) mantuvieron su robustez; en el dataset externo no visto, Random Forest alcanzó $F_1 = 0,9919$ (brecha $0,0046$).
+    \item \textbf{Respecto a OE5:} La explicabilidad mediante SHAP identificó que \texttt{n\_subdomains}, \texttt{url\_len}, \texttt{n\_dots}, \texttt{path\_len} y \texttt{is\_https} gobiernan las predicciones del modelo, permitiendo auditar de manera transparente tanto aciertos como falsos positivos individuales.
+\end{enumerate}
+
+\subsection{Recomendaciones}
+Para trabajos futuros se recomienda ampliar la recolección longitudinal a ventanas de 6 a 12 meses para medir el \textit{concept drift} estacional, evaluar proporciones de clase desbalanceadas (e.g., 1:100) ajustando el umbral de decisión para mantener FPR $< 0,5\%$, e incorporar características de resolución de redirecciones para mitigar el uso de acortadores de URL.
+
+% ==============================================================================
+% REFERENCIAS (Solo los 10 PDFs en formato APA 7ma edición)
+% ==============================================================================
+\newpage
+\printbibliography[title={Referencias}]
+
+\end{document}

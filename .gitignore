@@ -1,0 +1,38 @@
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*.joblib
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+
+# Carpetas auxiliares no necesarias
+DEV/
+PTTX/
+CODE/1_ingesta_datos.py
+CODE/2_limpieza_balanceo.py
+CODE/3_extraccion_caracteristicas.py
+CODE/4_entrenamiento_comparacion.py
+CODE/5_evaluacion_latencia_drift.py
+CODE/run_pipeline.py
+CODE/README.md
+CODE/data/raw_urls.csv
+CODE/resultados/comparativa_algoritmos.csv
+CODE/resultados/comparativa_metricas.png
+CODE/resultados/curvas_roc.png
+CODE/resultados/feature_importance_xgb.png
+CODE/resultados/latencia_inferencia.png
+CODE/resultados/matrices_confusion.png

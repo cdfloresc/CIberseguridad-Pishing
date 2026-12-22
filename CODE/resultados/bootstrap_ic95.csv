@@ -1,0 +1,7 @@
+Modelo,F1,IC95_inf,IC95_sup
+Regresion Logistica,0.9965,0.9888,1.0
+Arbol de Decision,0.9716,0.95,0.9894
+Random Forest,0.9965,0.989,1.0
+XGBoost,0.9965,0.9891,1.0
+LightGBM,0.9965,0.9887,1.0
+Red Neuronal (MLP),0.9826,0.9668,0.9964
